@@ -6,8 +6,8 @@
 const $=id=>document.getElementById(id), cats={Meal:'#8DB69B',Sweet:'#E8A0B5',Sleep:'#9A9ACD','Mood swing':'#E7AC78','Screen time':'#82B7CF',Symptoms:'#C6B37D','Focus time':'#629C96',Exercise:'#A5BC68','Time sinks':'#D1D5DB'}, first='2026-12-25';let db,user,records=[],editing,category,anchor=new Date(),count=4;
 const pad=n=>String(n).padStart(2,'0'), local=d=>{d=new Date(d);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())}, day=d=>local(d).slice(0,10), add=(d,n)=>{d=new Date(d);d.setDate(d.getDate()+n);return d}, monday=d=>{d=new Date(d);d.setHours(0,0,0,0);return add(d,-(d.getDay()+6)%7)}, esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let undoAction=null;
-function offerUndo(before,id,label='Saved'){undoAction={before:before?{...before}:null,id,owner:user.id};$('undoText').textContent=label;$('undoToast').hidden=false}
-function dismissUndo(){undoAction=null;$('undoToast').hidden=true}
+function offerUndo(before,id,label='Saved'){undoAction={before:before?{...before}:null,id,owner:user.id};$('undoText').textContent=label;$('undoToast').hidden=false;clearTimeout(undoTimer);undoTimer=setTimeout(dismissUndo,30000)}
+let undoTimer;function dismissUndo(){clearTimeout(undoTimer);undoTimer=null;undoAction=null;$('undoToast').hidden=true}
 $('undoClose').onclick=dismissUndo;
 $('undoButton').onclick=async()=>{const a=undoAction;if(!a||!user||a.owner!==user.id)return dismissUndo();$('undoButton').disabled=true;try{const {error}=a.before?await db.from('lifestyle_entries').upsert(a.before):await db.from('lifestyle_entries').delete().eq('id',a.id).eq('user_id',user.id);if(error)throw error;dismissUndo();await load()}catch(e){fail(e);alert(e.message)}finally{$('undoButton').disabled=false}};
 function fail(e){$('error').textContent=e?.message||String(e)}function clear(){$('error').textContent=''}
